@@ -6,10 +6,29 @@
 
 generator client {
   provider = "prisma-client-js"
-  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum TodoStatus {
+  todo
+  in_progress
+  done
+}
+
+model Todo {
+  id          String     @id @default(cuid())
+  title       String     @db.VarChar(100)
+  description String?    @db.VarChar(500)
+  status      TodoStatus @default(todo)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([status])
+  @@index([title])
+  @@index([createdAt])
+  @@map("todos")
 }
