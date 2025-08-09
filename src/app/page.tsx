@@ -6,15 +6,58 @@ import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
 import Badge from '@/components/ui/Badge';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import { TodoCard } from '@/components/TodoCard';
+import { TodoForm } from '@/components/TodoForm';
 import { useToastContext } from '@/components/ToastProvider';
 import { TodoStatus } from '@prisma/client';
+
+interface Todo {
+  id: string;
+  title: string;
+  description: string | null;
+  status: TodoStatus;
+  createdAt: Date;
+  updatedAt: Date;
+}
 
 export default function Home() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [inputError, setInputError] = useState('');
+  const [isTodoFormOpen, setIsTodoFormOpen] = useState(false);
+  const [editingTodo, setEditingTodo] = useState<Todo | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingTodoId, setDeletingTodoId] = useState<string | null>(null);
   const { addToast } = useToastContext();
+
+  // Demo todos data
+  const [todos, setTodos] = useState<Todo[]>([
+    {
+      id: '1',
+      title: 'Complete project documentation',
+      description: 'Write comprehensive documentation for the todo application including setup instructions and API documentation.',
+      status: TodoStatus.todo,
+      createdAt: new Date('2024-01-15T10:00:00Z'),
+      updatedAt: new Date('2024-01-15T10:00:00Z'),
+    },
+    {
+      id: '2',
+      title: 'Implement user authentication',
+      description: 'Add login and registration functionality with JWT tokens.',
+      status: TodoStatus.in_progress,
+      createdAt: new Date('2024-01-14T14:30:00Z'),
+      updatedAt: new Date('2024-01-16T09:15:00Z'),
+    },
+    {
+      id: '3',
+      title: 'Set up CI/CD pipeline',
+      description: null,
+      status: TodoStatus.done,
+      createdAt: new Date('2024-01-13T16:45:00Z'),
+      updatedAt: new Date('2024-01-15T11:20:00Z'),
+    },
+  ]);
 
   const handleTestToast = (type: 'success' | 'error' | 'info' | 'warning') => {
     addToast({
@@ -45,6 +88,76 @@ export default function Home() {
     } else {
       setInputError('');
     }
+  };
+
+  // Todo handlers
+  const handleCreateTodo = () => {
+    setEditingTodo(null);
+    setIsTodoFormOpen(true);
+  };
+
+  const handleEditTodo = (todo: Todo) => {
+    setEditingTodo(todo);
+    setIsTodoFormOpen(true);
+  };
+
+  const handleDeleteTodo = async (id: string) => {
+    setDeletingTodoId(id);
+    
+    // Simulate API call
+    setTimeout(() => {
+      setTodos(prev => prev.filter(todo => todo.id !== id));
+      setDeletingTodoId(null);
+      addToast({
+        type: 'success',
+        title: 'Todo Deleted',
+        message: 'Todo has been successfully deleted.',
+      });
+    }, 1000);
+  };
+
+  const handleTodoSubmit = async (data: { title: string; description: string; status: TodoStatus }) => {
+    setIsSubmitting(true);
+    
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    
+    if (editingTodo) {
+      // Update existing todo
+      setTodos(prev => prev.map(todo => 
+        todo.id === editingTodo.id 
+          ? { ...todo, ...data, updatedAt: new Date() }
+          : todo
+      ));
+      addToast({
+        type: 'success',
+        title: 'Todo Updated',
+        message: 'Todo has been successfully updated.',
+      });
+    } else {
+      // Create new todo
+      const newTodo: Todo = {
+        id: Date.now().toString(),
+        title: data.title,
+        description: data.description || null,
+        status: data.status,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      setTodos(prev => [newTodo, ...prev]);
+      addToast({
+        type: 'success',
+        title: 'Todo Created',
+        message: 'New todo has been successfully created.',
+      });
+    }
+    
+    setIsSubmitting(false);
+  };
+
+  const handleTodoFormClose = () => {
+    setIsTodoFormOpen(false);
+    setEditingTodo(null);
   };
 
   return (
@@ -188,6 +301,41 @@ export default function Home() {
           </Button>
         </div>
       </section>
+
+      {/* TodoCard Components */}
+      <section className="bg-white p-6 rounded-lg shadow-sm border">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-2xl font-semibold">TodoCard Components</h2>
+          <Button variant="primary" onClick={handleCreateTodo}>
+            Create New Todo
+          </Button>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {todos.map((todo) => (
+            <TodoCard
+              key={todo.id}
+              todo={todo}
+              onEdit={handleEditTodo}
+              onDelete={handleDeleteTodo}
+              isDeleting={deletingTodoId === todo.id}
+            />
+          ))}
+        </div>
+        {todos.length === 0 && (
+          <div className="text-center py-8 text-gray-500">
+            No todos yet. Create your first todo!
+          </div>
+        )}
+      </section>
+
+      {/* TodoForm Component */}
+      <TodoForm
+        isOpen={isTodoFormOpen}
+        onClose={handleTodoFormClose}
+        onSubmit={handleTodoSubmit}
+        todo={editingTodo}
+        isLoading={isSubmitting}
+      />
     </div>
   );
 }
