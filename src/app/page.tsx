@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
@@ -8,7 +8,11 @@ import Badge from '@/components/ui/Badge';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import { TodoCard } from '@/components/TodoCard';
 import { TodoForm } from '@/components/TodoForm';
+import SearchBar from '@/components/SearchBar';
+import FilterBar from '@/components/FilterBar';
+import Pagination from '@/components/Pagination';
 import { useToastContext } from '@/components/ToastProvider';
+import useDebounce from '@/hooks/useDebounce';
 import { TodoStatus } from '@prisma/client';
 
 interface Todo {
@@ -29,9 +33,19 @@ export default function Home() {
   const [editingTodo, setEditingTodo] = useState<Todo | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingTodoId, setDeletingTodoId] = useState<string | null>(null);
+  
+  // Search, Filter, and Pagination state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<TodoStatus | 'all'>('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 6; // Show 6 todos per page for demo
+  
+  // Debounce search query
+  const debouncedSearchQuery = useDebounce(searchQuery, 300);
+  
   const { addToast } = useToastContext();
 
-  // Demo todos data
+  // Demo todos data - expanded for pagination demo
   const [todos, setTodos] = useState<Todo[]>([
     {
       id: '1',
@@ -57,7 +71,98 @@ export default function Home() {
       createdAt: new Date('2024-01-13T16:45:00Z'),
       updatedAt: new Date('2024-01-15T11:20:00Z'),
     },
+    {
+      id: '4',
+      title: 'Design user interface mockups',
+      description: 'Create wireframes and high-fidelity mockups for all application screens.',
+      status: TodoStatus.done,
+      createdAt: new Date('2024-01-12T09:00:00Z'),
+      updatedAt: new Date('2024-01-13T15:30:00Z'),
+    },
+    {
+      id: '5',
+      title: 'Implement search functionality',
+      description: 'Add search capabilities with debouncing and filtering options.',
+      status: TodoStatus.in_progress,
+      createdAt: new Date('2024-01-16T11:00:00Z'),
+      updatedAt: new Date('2024-01-16T11:00:00Z'),
+    },
+    {
+      id: '6',
+      title: 'Write unit tests',
+      description: 'Create comprehensive test suite for all components and utilities.',
+      status: TodoStatus.todo,
+      createdAt: new Date('2024-01-17T08:30:00Z'),
+      updatedAt: new Date('2024-01-17T08:30:00Z'),
+    },
+    {
+      id: '7',
+      title: 'Optimize database queries',
+      description: 'Review and optimize all database queries for better performance.',
+      status: TodoStatus.todo,
+      createdAt: new Date('2024-01-18T14:15:00Z'),
+      updatedAt: new Date('2024-01-18T14:15:00Z'),
+    },
+    {
+      id: '8',
+      title: 'Deploy to production',
+      description: 'Set up production environment and deploy the application.',
+      status: TodoStatus.todo,
+      createdAt: new Date('2024-01-19T10:45:00Z'),
+      updatedAt: new Date('2024-01-19T10:45:00Z'),
+    },
+    {
+      id: '9',
+      title: 'Code review and refactoring',
+      description: 'Review codebase and refactor for better maintainability.',
+      status: TodoStatus.in_progress,
+      createdAt: new Date('2024-01-20T13:20:00Z'),
+      updatedAt: new Date('2024-01-20T13:20:00Z'),
+    },
+    {
+      id: '10',
+      title: 'Performance monitoring setup',
+      description: 'Implement monitoring and analytics for production application.',
+      status: TodoStatus.done,
+      createdAt: new Date('2024-01-21T16:00:00Z'),
+      updatedAt: new Date('2024-01-21T16:00:00Z'),
+    },
   ]);
+
+  // Filter and paginate todos
+  const filteredAndPaginatedTodos = useMemo(() => {
+    // First, filter todos based on search and status
+    let filtered = todos.filter((todo) => {
+      // Search filter
+      const matchesSearch = debouncedSearchQuery === '' || 
+        todo.title.toLowerCase().includes(debouncedSearchQuery.toLowerCase()) ||
+        (todo.description && todo.description.toLowerCase().includes(debouncedSearchQuery.toLowerCase()));
+      
+      // Status filter
+      const matchesStatus = statusFilter === 'all' || todo.status === statusFilter;
+      
+      return matchesSearch && matchesStatus;
+    });
+
+    // Calculate pagination
+    const totalItems = filtered.length;
+    const totalPages = Math.ceil(totalItems / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const paginatedTodos = filtered.slice(startIndex, endIndex);
+
+    return {
+      todos: paginatedTodos,
+      totalItems,
+      totalPages,
+      currentPage,
+    };
+  }, [todos, debouncedSearchQuery, statusFilter, currentPage, itemsPerPage]);
+
+  // Reset to first page when search or filter changes
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearchQuery, statusFilter]);
 
   const handleTestToast = (type: 'success' | 'error' | 'info' | 'warning') => {
     addToast({
@@ -158,6 +263,19 @@ export default function Home() {
   const handleTodoFormClose = () => {
     setIsTodoFormOpen(false);
     setEditingTodo(null);
+  };
+
+  // Search and Filter handlers
+  const handleSearchChange = (query: string) => {
+    setSearchQuery(query);
+  };
+
+  const handleFilterChange = (filter: 'all' | 'pending' | 'in-progress' | 'completed') => {
+    setStatusFilter(filter);
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
   };
 
   return (
@@ -302,6 +420,22 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Search and Filter Components */}
+      <section className="bg-white p-6 rounded-lg shadow-sm border">
+        <h2 className="text-2xl font-semibold mb-4">Search and Filter Components</h2>
+        <div className="space-y-4">
+          <SearchBar
+            value={searchQuery}
+            onChange={handleSearchChange}
+            placeholder="Search todos by title or description..."
+          />
+          <FilterBar
+            activeFilter={statusFilter}
+            onFilterChange={handleFilterChange}
+          />
+        </div>
+      </section>
+
       {/* TodoCard Components */}
       <section className="bg-white p-6 rounded-lg shadow-sm border">
         <div className="flex items-center justify-between mb-6">
@@ -311,7 +445,7 @@ export default function Home() {
           </Button>
         </div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {todos.map((todo) => (
+          {filteredAndPaginatedTodos.todos.map((todo) => (
             <TodoCard
               key={todo.id}
               todo={todo}
@@ -321,11 +455,23 @@ export default function Home() {
             />
           ))}
         </div>
-        {todos.length === 0 && (
+        {filteredAndPaginatedTodos.todos.length === 0 && (
           <div className="text-center py-8 text-gray-500">
-            No todos yet. Create your first todo!
+            No todos found matching your search criteria.
           </div>
         )}
+      </section>
+
+      {/* Pagination Component */}
+      <section className="bg-white p-6 rounded-lg shadow-sm border">
+        <h2 className="text-2xl font-semibold mb-4">Pagination Component</h2>
+        <Pagination
+          currentPage={filteredAndPaginatedTodos.currentPage}
+          totalPages={filteredAndPaginatedTodos.totalPages}
+          totalItems={filteredAndPaginatedTodos.totalItems}
+          itemsPerPage={itemsPerPage}
+          onPageChange={handlePageChange}
+        />
       </section>
 
       {/* TodoForm Component */}
