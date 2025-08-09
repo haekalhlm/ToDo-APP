@@ -13,6 +13,7 @@ import FilterBar from '@/components/FilterBar';
 import Pagination from '@/components/Pagination';
 import { useToastContext } from '@/components/ToastProvider';
 import useDebounce from '@/hooks/useDebounce';
+import useTodos from '@/hooks/useTodos';
 import { TodoStatus } from '@prisma/client';
 
 interface Todo {
@@ -44,6 +45,26 @@ export default function Home() {
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
   
   const { addToast } = useToastContext();
+
+  // Test useTodos hook
+  const {
+    todos: hookTodos,
+    loading: hookLoading,
+    error: hookError,
+    pagination: hookPagination,
+    filters: hookFilters,
+    fetchTodos,
+    createTodo,
+    updateTodo,
+    deleteTodo,
+    setPage: setHookPage,
+    setFilters: setHookFilters,
+    clearError: clearHookError,
+  } = useTodos({
+    initialPage: 1,
+    initialLimit: 5,
+    initialFilters: { status: undefined, search: '' }
+  });
 
   // Demo todos data - expanded for pagination demo
   const [todos, setTodos] = useState<Todo[]>([
@@ -433,6 +454,119 @@ export default function Home() {
             activeFilter={statusFilter}
             onFilterChange={handleFilterChange}
           />
+        </div>
+      </section>
+
+      {/* useTodos Hook Test */}
+      <section className="bg-white p-6 rounded-lg shadow-sm border">
+        <h2 className="text-2xl font-semibold mb-4">useTodos Hook Test</h2>
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <h3 className="font-semibold text-gray-700 mb-2">Hook State</h3>
+              <div className="text-sm space-y-1">
+                <p>Loading: {hookLoading ? 'Yes' : 'No'}</p>
+                <p>Error: {hookError || 'None'}</p>
+                <p>Todos Count: {hookTodos.length}</p>
+                <p>Current Page: {hookPagination.page}</p>
+                <p>Total Pages: {hookPagination.totalPages}</p>
+                <p>Total Items: {hookPagination.total}</p>
+              </div>
+            </div>
+            
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <h3 className="font-semibold text-gray-700 mb-2">Actions</h3>
+              <div className="space-y-2">
+                <Button 
+                  size="sm" 
+                  variant="secondary" 
+                  onClick={fetchTodos}
+                  disabled={hookLoading}
+                >
+                  Fetch Todos
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="primary" 
+                  onClick={() => createTodo({ 
+                    title: `Test Todo ${Date.now()}`, 
+                    description: 'Created via useTodos hook',
+                    status: TodoStatus.TODO 
+                  })}
+                  disabled={hookLoading}
+                >
+                  Create Test Todo
+                </Button>
+                {hookError && (
+                  <Button 
+                    size="sm" 
+                    variant="danger" 
+                    onClick={clearHookError}
+                  >
+                    Clear Error
+                  </Button>
+                )}
+              </div>
+            </div>
+            
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <h3 className="font-semibold text-gray-700 mb-2">Pagination</h3>
+              <div className="space-y-2">
+                <Button 
+                  size="sm" 
+                  variant="secondary" 
+                  onClick={() => setHookPage(Math.max(1, hookPagination.page - 1))}
+                  disabled={hookLoading || !hookPagination.hasPrev}
+                >
+                  Previous Page
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="secondary" 
+                  onClick={() => setHookPage(hookPagination.page + 1)}
+                  disabled={hookLoading || !hookPagination.hasNext}
+                >
+                  Next Page
+                </Button>
+              </div>
+            </div>
+          </div>
+          
+          {hookTodos.length > 0 && (
+            <div className="mt-4">
+              <h3 className="font-semibold text-gray-700 mb-2">Hook Todos:</h3>
+              <div className="grid gap-2">
+                {hookTodos.map((todo) => (
+                  <div key={todo.id} className="bg-gray-50 p-3 rounded border flex justify-between items-center">
+                    <div>
+                      <span className="font-medium">{todo.title}</span>
+                      <Badge status={todo.status} size="sm" className="ml-2" />
+                    </div>
+                    <div className="space-x-2">
+                      <Button 
+                        size="sm" 
+                        variant="secondary"
+                        onClick={() => updateTodo(todo.id, { 
+                          status: todo.status === TodoStatus.TODO ? TodoStatus.DONE : TodoStatus.TODO 
+                        })}
+                        disabled={hookLoading}
+                      >
+                        Toggle Status
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="danger"
+                        onClick={() => deleteTodo(todo.id)}
+                        disabled={hookLoading}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
