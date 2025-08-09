@@ -6,10 +6,15 @@ import {
   UpdateTodoInput, 
   TodoFilters, 
   PaginationParams,
-  TodosResponse,
-  TodoResponse,
-  DeleteResponse 
+  TodoQueryParams
 } from '@/types/todo';
+import { 
+  fetchTodos as apiFetchTodos,
+  createTodo as apiCreateTodo,
+  updateTodo as apiUpdateTodo,
+  deleteTodo as apiDeleteTodo,
+  ApiError
+} from '@/lib/api';
 
 interface UseTodosOptions {
   initialPage?: number;
@@ -58,8 +63,6 @@ interface UseTodosActions {
 
 interface UseTodosReturn extends UseTodosState, UseTodosActions {}
 
-const API_BASE_URL = '/api/todos';
-
 export function useTodos(options: UseTodosOptions = {}): UseTodosReturn {
   const {
     initialPage = 1,
@@ -87,24 +90,18 @@ export function useTodos(options: UseTodosOptions = {}): UseTodosReturn {
   const [optimisticBackup, setOptimisticBackup] = useState<Todo[] | null>(null);
 
   // Build query parameters
-  const buildQueryParams = useCallback((customFilters?: TodoFilters, customPagination?: Partial<PaginationParams>) => {
-    const params = new URLSearchParams();
-    
+  const buildQueryParams = useCallback((customFilters?: TodoFilters, customPagination?: Partial<PaginationParams>): TodoQueryParams => {
     const filters = customFilters || state.filters;
     const pagination = { ...state.pagination, ...customPagination };
     
-    params.append('page', pagination.page.toString());
-    params.append('limit', pagination.limit.toString());
-    
-    if (filters.status) {
-      params.append('status', filters.status);
-    }
-    
-    if (filters.search && filters.search.trim()) {
-      params.append('search', filters.search.trim());
-    }
-    
-    return params.toString();
+    return {
+      page: pagination.page,
+      limit: pagination.limit,
+      status: filters.status,
+      search: filters.search?.trim() || undefined,
+      sortBy: 'createdAt',
+      sortOrder: 'desc'
+    };
   }, [state.filters, state.pagination]);
 
   // Fetch todos from API
@@ -113,13 +110,7 @@ export function useTodos(options: UseTodosOptions = {}): UseTodosReturn {
     
     try {
       const queryParams = buildQueryParams(customFilters, customPagination);
-      const response = await fetch(`${API_BASE_URL}?${queryParams}`);
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const result: TodosResponse = await response.json();
+      const result = await apiFetchTodos(queryParams);
       
       if (!result.success || !result.data) {
         throw new Error(result.error || 'Failed to fetch todos');
@@ -137,7 +128,8 @@ export function useTodos(options: UseTodosOptions = {}): UseTodosReturn {
       setOptimisticBackup(null);
       
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+      const errorMessage = error instanceof ApiError ? error.message : 
+                          error instanceof Error ? error.message : 'An unknown error occurred';
       setState(prev => ({
         ...prev,
         loading: false,
@@ -156,19 +148,7 @@ export function useTodos(options: UseTodosOptions = {}): UseTodosReturn {
     setState(prev => ({ ...prev, loading: true, error: null }));
     
     try {
-      const response = await fetch(API_BASE_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(input),
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const result: TodoResponse = await response.json();
+      const result = await apiCreateTodo(input);
       
       if (!result.success || !result.data) {
         throw new Error(result.error || 'Failed to create todo');
@@ -181,7 +161,8 @@ export function useTodos(options: UseTodosOptions = {}): UseTodosReturn {
       return result.data;
       
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+      const errorMessage = error instanceof ApiError ? error.message : 
+                          error instanceof Error ? error.message : 'An unknown error occurred';
       setState(prev => ({
         ...prev,
         loading: false,
@@ -196,19 +177,7 @@ export function useTodos(options: UseTodosOptions = {}): UseTodosReturn {
     setState(prev => ({ ...prev, loading: true, error: null }));
     
     try {
-      const response = await fetch(`${API_BASE_URL}/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(input),
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const result: TodoResponse = await response.json();
+      const result = await apiUpdateTodo(id, input);
       
       if (!result.success || !result.data) {
         throw new Error(result.error || 'Failed to update todo');
@@ -226,7 +195,8 @@ export function useTodos(options: UseTodosOptions = {}): UseTodosReturn {
       return result.data;
       
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+      const errorMessage = error instanceof ApiError ? error.message : 
+                          error instanceof Error ? error.message : 'An unknown error occurred';
       setState(prev => ({
         ...prev,
         loading: false,
@@ -241,15 +211,7 @@ export function useTodos(options: UseTodosOptions = {}): UseTodosReturn {
     setState(prev => ({ ...prev, loading: true, error: null }));
     
     try {
-      const response = await fetch(`${API_BASE_URL}/${id}`, {
-        method: 'DELETE',
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const result: DeleteResponse = await response.json();
+      const result = await apiDeleteTodo(id);
       
       if (!result.success) {
         throw new Error(result.error || 'Failed to delete todo');
@@ -268,7 +230,8 @@ export function useTodos(options: UseTodosOptions = {}): UseTodosReturn {
       return true;
       
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+      const errorMessage = error instanceof ApiError ? error.message : 
+                          error instanceof Error ? error.message : 'An unknown error occurred';
       setState(prev => ({
         ...prev,
         loading: false,
