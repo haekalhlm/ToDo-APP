@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { clsx } from 'clsx';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -8,7 +8,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children: React.ReactNode;
 }
 
-const Button: React.FC<ButtonProps> = ({
+const ButtonComponent = ({
   variant = 'primary',
   size = 'md',
   loading = false,
@@ -16,8 +16,8 @@ const Button: React.FC<ButtonProps> = ({
   children,
   className,
   ...props
-}) => {
-  const baseClasses = 'inline-flex items-center justify-center font-medium rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
+}: ButtonProps) => {
+  const baseClasses = 'inline-flex items-center justify-center font-medium rounded-md transition-all duration-200 focus-ring disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105 active:scale-95';
   
   const variantClasses = {
     primary: 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500',
@@ -37,10 +37,12 @@ const Button: React.FC<ButtonProps> = ({
         baseClasses,
         variantClasses[variant],
         sizeClasses[size],
+        loading && 'cursor-wait',
         className
       )}
       disabled={disabled || loading}
       aria-label={loading ? 'Loading...' : undefined}
+      aria-busy={loading}
       {...props}
     >
       {loading && (
@@ -50,6 +52,8 @@ const Button: React.FC<ButtonProps> = ({
           fill="none"
           viewBox="0 0 24 24"
           aria-hidden="true"
+          role="img"
+          aria-label="Loading"
         >
           <circle
             className="opacity-25"
@@ -66,9 +70,9 @@ const Button: React.FC<ButtonProps> = ({
           />
         </svg>
       )}
-      {children}
+      <span className={loading ? 'opacity-75' : ''}>{children}</span>
     </button>
   );
 };
 
-export default Button;
+export default memo(ButtonComponent);

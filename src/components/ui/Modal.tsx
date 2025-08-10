@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { clsx } from 'clsx';
 
 interface ModalProps {
@@ -7,6 +8,8 @@ interface ModalProps {
   title?: string;
   children: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
+  closeOnEscape?: boolean;
+  closeOnBackdrop?: boolean;
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -14,10 +17,20 @@ const Modal: React.FC<ModalProps> = ({
   onClose,
   title,
   children,
-  size = 'md'
+  size = 'md',
+  closeOnEscape = true,
+  closeOnBackdrop = true
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const firstFocusableRef = useRef<HTMLElement | null>(null);
+  const lastFocusableRef = useRef<HTMLElement | null>(null);
+  const [mounted, setMounted] = React.useState(false);
+
+  // Ensure component is mounted before rendering portal
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const sizeClasses = {
     sm: 'max-w-md',
@@ -26,16 +39,74 @@ const Modal: React.FC<ModalProps> = ({
     xl: 'max-w-4xl'
   };
 
+  // Get all focusable elements within the modal
+  const getFocusableElements = useCallback(() => {
+    if (!modalRef.current) return [];
+    
+    const focusableSelectors = [
+      'button:not([disabled])',
+      'input:not([disabled])',
+      'textarea:not([disabled])',
+      'select:not([disabled])',
+      'a[href]',
+      '[tabindex]:not([tabindex="-1"])'
+    ].join(', ');
+    
+    return Array.from(modalRef.current.querySelectorAll(focusableSelectors)) as HTMLElement[];
+  }, []);
+
+  // Handle focus trap
+  const handleKeyDown = useCallback((event: KeyboardEvent) => {
+    if (!isOpen) return;
+
+    if (event.key === 'Escape' && closeOnEscape) {
+      event.preventDefault();
+      onClose();
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      const focusableElements = getFocusableElements();
+      if (focusableElements.length === 0) return;
+
+      const firstElement = focusableElements[0];
+      const lastElement = focusableElements[focusableElements.length - 1];
+
+      if (event.shiftKey) {
+        // Shift + Tab
+        if (document.activeElement === firstElement) {
+          event.preventDefault();
+          lastElement.focus();
+        }
+      } else {
+        // Tab
+        if (document.activeElement === lastElement) {
+          event.preventDefault();
+          firstElement.focus();
+        }
+      }
+    }
+  }, [isOpen, closeOnEscape, onClose, getFocusableElements]);
+
   useEffect(() => {
     if (isOpen) {
       // Store the previously focused element
       previousFocusRef.current = document.activeElement as HTMLElement;
       
-      // Focus the modal
-      modalRef.current?.focus();
-      
       // Prevent body scroll
       document.body.style.overflow = 'hidden';
+      
+      // Focus the first focusable element after a short delay to allow for rendering
+      const timer = setTimeout(() => {
+        const focusableElements = getFocusableElements();
+        if (focusableElements.length > 0) {
+          focusableElements[0].focus();
+        } else {
+          modalRef.current?.focus();
+        }
+      }, 100);
+
+      return () => clearTimeout(timer);
     } else {
       // Restore body scroll
       document.body.style.overflow = 'unset';
@@ -45,34 +116,30 @@ const Modal: React.FC<ModalProps> = ({
         previousFocusRef.current.focus();
       }
     }
+  }, [isOpen, getFocusableElements]);
 
+  useEffect(() => {
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [handleKeyDown]);
+
+  useEffect(() => {
     return () => {
       document.body.style.overflow = 'unset';
     };
-  }, [isOpen]);
+  }, []);
 
-  useEffect(() => {
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
   const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
+    if (closeOnBackdrop && event.target === event.currentTarget) {
       onClose();
     }
   };
 
-  return (
+  const modalContent = (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto"
+      className="fixed inset-0 z-[9999] overflow-y-auto"
       aria-labelledby={title ? 'modal-title' : undefined}
       aria-modal="true"
       role="dialog"
@@ -83,7 +150,7 @@ const Modal: React.FC<ModalProps> = ({
       >
         {/* Background overlay */}
         <div
-          className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75"
+          className="fixed inset-0 bg-gray-500 bg-opacity-75 modal-backdrop z-[9998]"
           aria-hidden="true"
         />
 
@@ -91,10 +158,11 @@ const Modal: React.FC<ModalProps> = ({
         <div
           ref={modalRef}
           className={clsx(
-            'inline-block w-full p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-lg',
+            'inline-block w-full p-6 my-8 overflow-hidden text-left align-middle bg-white shadow-xl rounded-lg modal-content focus-ring relative z-[9999]',
             sizeClasses[size]
           )}
           tabIndex={-1}
+          role="document"
         >
           {title && (
             <div className="flex items-center justify-between mb-4">
@@ -106,9 +174,9 @@ const Modal: React.FC<ModalProps> = ({
               </h3>
               <button
                 type="button"
-                className="text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-md p-1"
+                className="text-gray-400 hover:text-gray-600 focus-ring rounded-md p-1 transition-colors"
                 onClick={onClose}
-                aria-label="Close modal"
+                aria-label={`Close ${title || 'modal'}`}
               >
                 <svg
                   className="w-5 h-5"
@@ -132,6 +200,8 @@ const Modal: React.FC<ModalProps> = ({
       </div>
     </div>
   );
+
+  return createPortal(modalContent, document.body);
 };
 
 export default Modal;

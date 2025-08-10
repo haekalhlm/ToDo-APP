@@ -12,7 +12,7 @@ const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onClose }) => {
 
   return (
     <div
-      className="fixed top-4 right-4 z-50 space-y-4"
+      className="fixed top-4 right-2 sm:right-4 left-2 sm:left-auto z-50 space-y-3 sm:space-y-4 max-w-full sm:max-w-none"
       aria-live="polite"
       aria-label="Notifications"
     >

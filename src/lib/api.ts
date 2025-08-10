@@ -290,5 +290,4 @@ export async function retryOperation<T>(
   throw lastError!
 }
 
-// Export types for external use
-export type { ApiError }
+// ApiError class is already exported above with 'export class ApiError'

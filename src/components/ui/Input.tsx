@@ -15,7 +15,8 @@ const Input: React.FC<InputProps> = ({
   id,
   ...props
 }) => {
-  const inputId = id || `input-${Math.random().toString(36).substr(2, 9)}`;
+  const generatedId = React.useId();
+  const inputId = id || `input-${generatedId}`;
   const hasError = Boolean(error);
 
   return (
@@ -31,10 +32,11 @@ const Input: React.FC<InputProps> = ({
       <input
         id={inputId}
         className={clsx(
-          'block w-full px-3 py-2 border rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-0 sm:text-sm transition-colors',
+          'block w-full px-3 py-2 border rounded-md shadow-sm placeholder-gray-400 text-gray-900 focus:outline-none focus:ring-2 focus:ring-offset-0 sm:text-sm transition-all duration-200 transform hover:scale-[1.02] focus:scale-[1.02]',
           hasError
-            ? 'border-red-300 focus:ring-red-500 focus:border-red-500'
-            : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500',
+            ? 'border-red-300 focus:ring-red-500 focus:border-red-500 bg-red-50'
+            : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500 hover:border-gray-400',
+          'disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:focus:scale-100',
           className
         )}
         aria-invalid={hasError}
@@ -46,8 +48,9 @@ const Input: React.FC<InputProps> = ({
       {error && (
         <p
           id={`${inputId}-error`}
-          className="mt-1 text-sm text-red-600"
+          className="mt-1 text-sm text-red-600 fadeIn"
           role="alert"
+          aria-live="polite"
         >
           {error}
         </p>
@@ -55,7 +58,7 @@ const Input: React.FC<InputProps> = ({
       {helperText && !error && (
         <p
           id={`${inputId}-helper`}
-          className="mt-1 text-sm text-gray-500"
+          className="mt-1 text-sm text-gray-500 fadeIn"
         >
           {helperText}
         </p>

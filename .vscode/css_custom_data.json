@@ -1,0 +1,29 @@
+{
+  "version": 1.1,
+  "atDirectives": [
+    {
+      "name": "@theme",
+      "description": "Tailwind CSS theme directive for defining custom theme values"
+    },
+    {
+      "name": "@apply",
+      "description": "Tailwind CSS apply directive for applying utility classes"
+    },
+    {
+      "name": "@layer",
+      "description": "Tailwind CSS layer directive for organizing styles"
+    },
+    {
+      "name": "@responsive",
+      "description": "Tailwind CSS responsive directive"
+    },
+    {
+      "name": "@screen",
+      "description": "Tailwind CSS screen directive for responsive breakpoints"
+    },
+    {
+      "name": "@variants",
+      "description": "Tailwind CSS variants directive"
+    }
+  ]
+}

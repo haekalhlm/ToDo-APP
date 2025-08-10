@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { clsx } from 'clsx';
 import { TodoStatus } from '@prisma/client';
 
@@ -7,7 +7,7 @@ interface BadgeProps {
   size?: 'sm' | 'md';
 }
 
-const Badge: React.FC<BadgeProps> = ({ status, size = 'md' }) => {
+const BadgeComponent = ({ status, size = 'md' }: BadgeProps) => {
   const baseClasses = 'inline-flex items-center font-medium rounded-full';
   
   const sizeClasses = {
@@ -40,4 +40,4 @@ const Badge: React.FC<BadgeProps> = ({ status, size = 'md' }) => {
   );
 };
 
-export default Badge;
+export default memo(BadgeComponent);

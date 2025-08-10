@@ -47,18 +47,27 @@ export async function GET(request: NextRequest) {
     // Calculate pagination
     const skip = (page - 1) * limit
 
-    // Get total count for pagination metadata
-    const total = await prisma.todo.count({ where })
-
-    // Fetch todos with pagination and sorting
-    const todos = await prisma.todo.findMany({
-      where,
-      skip,
-      take: limit,
-      orderBy: {
-        [sortBy]: sortOrder
-      }
-    })
+    // Use Promise.all to run count and findMany queries in parallel for better performance
+    const [total, todos] = await Promise.all([
+      prisma.todo.count({ where }),
+      prisma.todo.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: {
+          [sortBy]: sortOrder
+        },
+        // Only select necessary fields to reduce payload size
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true
+        }
+      })
+    ])
 
     // Calculate pagination metadata
     const totalPages = Math.ceil(total / limit)
@@ -68,7 +77,7 @@ export async function GET(request: NextRequest) {
     const response: TodosResponse = {
       success: true,
       data: {
-        todos,
+        data: todos,
         pagination: {
           page,
           limit,

@@ -68,31 +68,31 @@ const Toast: React.FC<ToastProps> = ({
   return (
     <div
       className={clsx(
-        'max-w-sm w-full bg-white shadow-lg rounded-lg pointer-events-auto ring-1 ring-black ring-opacity-5 overflow-hidden',
+        'w-full max-w-xs sm:max-w-sm md:max-w-md bg-white shadow-lg rounded-lg pointer-events-auto ring-1 ring-black ring-opacity-5 overflow-hidden',
         'transform transition-all duration-300 ease-in-out'
       )}
       role="alert"
       aria-live="assertive"
       aria-atomic="true"
     >
-      <div className={clsx('p-4 border-l-4', typeClasses[type])}>
-        <div className="flex">
-          <div className={clsx('flex-shrink-0', iconClasses[type])}>
+      <div className={clsx('p-3 sm:p-4 border-l-4', typeClasses[type])}>
+        <div className="flex items-start">
+          <div className={clsx('flex-shrink-0 mt-0.5', iconClasses[type])}>
             {icons[type]}
           </div>
-          <div className="ml-3 w-0 flex-1">
-            <p className="text-sm font-medium">{title}</p>
+          <div className="ml-3 flex-1 min-w-0">
+            <p className="text-sm font-medium break-words">{title}</p>
             {message && (
-              <p className="mt-1 text-sm opacity-90">{message}</p>
+              <p className="mt-1 text-sm opacity-90 break-words">{message}</p>
             )}
           </div>
-          <div className="ml-4 flex-shrink-0 flex">
+          <div className="ml-2 flex-shrink-0">
             <button
-              className="inline-flex text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+              className="inline-flex text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 rounded-md p-1"
               onClick={() => onClose(id)}
               aria-label="Close notification"
             >
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+              <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
               </svg>
             </button>
